@@ -6,6 +6,8 @@ Night Display shows a large glowing clock over a cozy blue lofi-style room scene
 
 The big clock uses the visitor's browser/device timezone. The small friend clocks are separate and can be customized without changing the main local clock.
 
+Current test update: README edits from the local workspace show up on GitHub after commit and push.
+
 ## Features
 
 - Large elegant clock with optional seconds
