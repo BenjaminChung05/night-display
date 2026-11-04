@@ -31,7 +31,11 @@ Current test update: README edits from the local workspace show up on GitHub aft
 
 Open `index.html` in a browser.
 
-For Discord, share the browser window, click the fullscreen button, choose a sound if you want one, then let the controls fade away.
+Click the small settings gear to open the controls. They stay open while you edit; click the gear again, click outside, or press Escape to close them. Moving the mouse does not reopen them.
+
+A "What's new" notice introduces the latest update on first launch. Dismissing it is saved in that browser, so it does not appear again for the same release. Use the info button in settings to reopen it. If browser storage is blocked or cleared, the notice can appear again.
+
+For Discord, open settings and click the fullscreen button. Entering or leaving fullscreen closes the controls automatically.
 
 Browsers require a click before audio can start, so press the play button once after opening the page.
 

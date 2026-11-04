@@ -962,38 +962,127 @@
     .controls {
       position: fixed;
       right: 1rem;
-      bottom: 1rem;
+      bottom: 4.5rem;
       left: 1rem;
       display: grid;
       gap: 0.65rem;
       z-index: 5;
       max-width: 1180px;
       margin: 0 auto;
-      opacity: 1;
-      transform: translateY(0);
-      transition: opacity 420ms ease, transform 420ms ease;
-    }
-
-    .is-idle .controls {
+      max-height: calc(100dvh - 5.5rem);
+      overflow-y: auto;
+      visibility: hidden;
       opacity: 0;
       transform: translateY(0.9rem);
       pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease, visibility 180ms;
     }
 
-    .share-mode .controls {
-      opacity: 0;
-      transform: translateY(0.9rem);
-      pointer-events: none;
-    }
-
-    .share-mode:not(.is-idle) .controls {
+    .controls-open .controls {
+      visibility: visible;
       opacity: 1;
       transform: translateY(0);
       pointer-events: auto;
     }
 
-    .is-idle {
+    .is-idle:not(.controls-open) {
       cursor: none;
+    }
+
+    .icon-button.controls-toggle {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 6;
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+      opacity: 0.35;
+      font-size: 1.35rem;
+      transition: opacity 180ms ease;
+    }
+
+    .controls-toggle:hover,
+    .controls-toggle:focus-visible,
+    .controls-toggle[aria-expanded="true"] {
+      opacity: 1;
+    }
+
+    .release-notes {
+      width: min(28rem, calc(100% - 2rem));
+      max-height: calc(100dvh - 2rem);
+      padding: 1.5rem;
+      overflow-y: auto;
+      border: 1px solid #3a4c48;
+      border-radius: 8px;
+      background: #111b1a;
+      color: #eef6f3;
+      box-shadow: 0 1rem 4rem rgba(0, 0, 0, 0.4);
+      letter-spacing: 0;
+    }
+
+    .release-notes::backdrop {
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    .release-notes time {
+      color: #a8c9be;
+      font-size: 0.8rem;
+    }
+
+    .release-notes h2 {
+      margin: 0.5rem 0 0.75rem;
+      font-size: 1.4rem;
+      line-height: 1.3;
+    }
+
+    .release-notes p,
+    .release-notes li {
+      color: #c7d8d1;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .release-notes ul {
+      padding-left: 1.2rem;
+      margin: 1rem 0 1.5rem;
+    }
+
+    .release-notes li + li {
+      margin-top: 0.5rem;
+    }
+
+    .release-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.65rem;
+    }
+
+    .release-actions button {
+      min-height: 2.75rem;
+      padding: 0.6rem 0.9rem;
+      border: 1px solid #526b62;
+      border-radius: 6px;
+      background: transparent;
+      color: #eef6f3;
+      cursor: pointer;
+    }
+
+    .release-actions button[value="dismiss"] {
+      border-color: #b7e6cc;
+      background: #b7e6cc;
+      color: #10251b;
+    }
+
+    .release-actions button:hover {
+      border-color: #eef6f3;
+    }
+
+    .release-notes button:focus-visible {
+      outline: 2px solid #eef6f3;
+      outline-offset: 3px;
     }
 
     .control-row {
@@ -1472,10 +1561,12 @@
       </article>
     </section>
 
-    <section class="controls" id="controls" aria-label="Night display controls">
+    <button class="icon-button controls-toggle" id="controlsToggle" title="Open settings" aria-label="Open settings" aria-controls="controls" aria-expanded="false">&#9881;</button>
+    <section class="controls" id="controls" aria-label="Night display controls" inert>
       <div class="control-row">
         <button class="icon-button" id="fullscreenButton" title="Fullscreen" aria-label="Fullscreen">⛶</button>
         <button class="icon-button" id="powerButton" title="Toggle eco mode" aria-label="Toggle eco mode">eco</button>
+        <button class="icon-button" id="releaseNotesButton" title="What's new" aria-label="What's new">&#9432;</button>
         <button class="theme-button" data-theme="midnight" style="--swatch: linear-gradient(135deg, #061533, #3999ff)" title="Midnight theme" aria-label="Midnight theme"></button>
         <button class="theme-button" data-theme="aurora" style="--swatch: linear-gradient(135deg, #062743, #70ffdd)" title="Aurora theme" aria-label="Aurora theme"></button>
         <button class="theme-button" data-theme="abyss" style="--swatch: linear-gradient(135deg, #00030b, #2e68d6)" title="Abyss theme" aria-label="Abyss theme"></button>
@@ -1512,8 +1603,25 @@
     </section>
   </main>
 
+  <dialog class="release-notes" id="releaseNotes" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesSummary">
+    <time datetime="2026-11-04">November 4, 2026 update</time>
+    <h2 id="releaseNotesTitle">What's new</h2>
+    <p id="releaseNotesSummary">A quieter toolbar for your night display.</p>
+    <ul>
+      <li>Moving your mouse no longer brings up the controls.</li>
+      <li>Click the gear in the bottom-right corner to open settings. They stay open while you edit.</li>
+      <li>Close settings with the gear, Escape, or a click outside. Fullscreen changes close them automatically.</li>
+    </ul>
+    <form class="release-actions" method="dialog">
+      <button value="settings">Open settings</button>
+      <button value="dismiss" autofocus>Got it</button>
+    </form>
+  </dialog>
+
   <script>
     const storageKey = "night-display-settings";
+    const releaseNotesKey = "night-display-release-seen";
+    const currentRelease = "2026-11-04-manual-controls";
     const maxWorldClocks = 6;
     const defaultWorldClocks = [
       { label: "Sydney", zone: "Australia/Sydney" },
@@ -1641,6 +1749,9 @@
       weatherDetail: document.getElementById("weatherDetail"),
       weatherIndex: document.getElementById("weatherIndex"),
       controls: document.getElementById("controls"),
+      controlsToggle: document.getElementById("controlsToggle"),
+      releaseNotes: document.getElementById("releaseNotes"),
+      releaseNotesButton: document.getElementById("releaseNotesButton"),
       zoneControls: document.getElementById("zoneControls"),
       zonePickerList: document.getElementById("zonePickerList"),
       addZoneButton: document.getElementById("addZoneButton"),
@@ -2587,17 +2698,56 @@
       elements.stage.style.setProperty("--drift-y", `${y}px`);
     }
 
-    function showControls() {
+    function wakeCursor() {
       elements.app.classList.remove("is-idle");
       clearTimeout(idleTimer);
       idleTimer = window.setTimeout(() => {
-        if (document.activeElement && elements.controls.contains(document.activeElement)) {
-          showControls();
-          return;
-        }
-
         elements.app.classList.add("is-idle");
       }, document.fullscreenElement ? 1200 : 3400);
+    }
+
+    function setControlsOpen(open) {
+      if (!open && elements.controls.contains(document.activeElement)) {
+        elements.controlsToggle.focus({ preventScroll: true });
+      }
+
+      elements.app.classList.toggle("controls-open", open);
+      elements.controls.inert = !open;
+      elements.controlsToggle.setAttribute("aria-expanded", String(open));
+      elements.controlsToggle.title = open ? "Close settings" : "Open settings";
+      elements.controlsToggle.setAttribute("aria-label", elements.controlsToggle.title);
+      wakeCursor();
+    }
+
+    function showReleaseNotes({ force = false } = {}) {
+      if (!force) {
+        try {
+          if (localStorage.getItem(releaseNotesKey) === currentRelease) {
+            return;
+          }
+        } catch {
+          // The notice still works when browser storage is unavailable.
+        }
+      }
+
+      if (!elements.releaseNotes.open) {
+        setControlsOpen(false);
+        elements.releaseNotes.returnValue = "";
+        elements.releaseNotes.showModal();
+      }
+    }
+
+    function dismissReleaseNotes() {
+      try {
+        localStorage.setItem(releaseNotesKey, currentRelease);
+      } catch {
+        // Dismissing must not depend on storage permissions.
+      }
+
+      const openSettings = elements.releaseNotes.returnValue === "settings";
+      setControlsOpen(openSettings);
+      const focusTarget = openSettings ? elements.fullscreenButton : elements.controlsToggle;
+      focusTarget.focus({ preventScroll: true });
     }
 
     function updateFullscreenButton() {
@@ -2622,7 +2772,6 @@
         console.warn("Fullscreen is not available in this browser context.", error);
       } finally {
         updateFullscreenButton();
-        showControls();
       }
     }
 
@@ -2856,7 +3005,25 @@
     });
 
     elements.fullscreenButton.addEventListener("click", toggleShareFullscreen);
-    document.addEventListener("fullscreenchange", updateFullscreenButton);
+    elements.releaseNotesButton.addEventListener("click", () => showReleaseNotes({ force: true }));
+    elements.releaseNotes.addEventListener("close", dismissReleaseNotes);
+    document.addEventListener("fullscreenchange", () => {
+      updateFullscreenButton();
+      setControlsOpen(false);
+    });
+    elements.controlsToggle.addEventListener("click", () => {
+      setControlsOpen(!elements.app.classList.contains("controls-open"));
+    });
+    document.addEventListener("click", (event) => {
+      if (!elements.controls.contains(event.target) && !elements.controlsToggle.contains(event.target)) {
+        setControlsOpen(false);
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && elements.app.classList.contains("controls-open")) {
+        setControlsOpen(false);
+      }
+    });
 
     elements.powerButton.addEventListener("click", () => {
       state.lowPower = !state.lowPower;
@@ -2995,8 +3162,8 @@
       renderTime({ force: true });
       refreshWeather();
     });
-    ["mousemove", "mousedown", "keydown", "touchstart", "focusin"].forEach((eventName) => {
-      window.addEventListener(eventName, showControls, { passive: true });
+    ["pointermove", "pointerdown", "keydown"].forEach((eventName) => {
+      window.addEventListener(eventName, wakeCursor, { passive: true });
     });
 
     resizeCanvas();
@@ -3006,7 +3173,8 @@
     drawNight();
     renderTime();
     updateFullscreenButton();
-    showControls();
+    setControlsOpen(false);
+    showReleaseNotes();
 
     setInterval(renderTime, 1000);
     setInterval(rotateWeather, 10000);
