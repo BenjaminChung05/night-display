@@ -31,7 +31,7 @@ Current test update: README edits from the local workspace show up on GitHub aft
 
 Open `index.html` in a browser.
 
-Click the small settings gear to open the controls. They stay open while you edit; click the gear again, click outside, or press Escape to close them. Moving the mouse does not reopen them.
+Click the small settings gear in the bottom-left corner to open the controls. It sits away from Netlify's bottom-right badge. The controls stay open while you edit; click the gear again, click outside, or press Escape to close them. Moving the mouse does not reopen them.
 
 A "What's new" notice introduces the latest update on first launch. Dismissing it is saved in that browser, so it does not appear again for the same release. Use the info button in settings to reopen it. If browser storage is blocked or cleared, the notice can appear again.
 

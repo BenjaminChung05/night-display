@@ -991,8 +991,8 @@
 
     .icon-button.controls-toggle {
       position: fixed;
-      right: 1rem;
-      bottom: 1rem;
+      left: max(1rem, env(safe-area-inset-left));
+      bottom: max(1rem, env(safe-area-inset-bottom));
       z-index: 6;
       width: 2.75rem;
       height: 2.75rem;
@@ -1604,12 +1604,12 @@
   </main>
 
   <dialog class="release-notes" id="releaseNotes" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesSummary">
-    <time datetime="2026-11-04">November 4, 2026 update</time>
+    <time datetime="2026-11-16">November 16, 2026 update</time>
     <h2 id="releaseNotesTitle">What's new</h2>
-    <p id="releaseNotesSummary">A quieter toolbar for your night display.</p>
+    <p id="releaseNotesSummary">Settings are now in the bottom-left corner, clear of the Netlify badge.</p>
     <ul>
       <li>Moving your mouse no longer brings up the controls.</li>
-      <li>Click the gear in the bottom-right corner to open settings. They stay open while you edit.</li>
+      <li>Click the gear in the bottom-left corner to open settings. They stay open while you edit.</li>
       <li>Close settings with the gear, Escape, or a click outside. Fullscreen changes close them automatically.</li>
     </ul>
     <form class="release-actions" method="dialog">
@@ -1621,7 +1621,7 @@
   <script>
     const storageKey = "night-display-settings";
     const releaseNotesKey = "night-display-release-seen";
-    const currentRelease = "2026-11-04-manual-controls";
+    const currentRelease = "2026-11-16-settings-position";
     const maxWorldClocks = 6;
     const defaultWorldClocks = [
       { label: "Sydney", zone: "Australia/Sydney" },
