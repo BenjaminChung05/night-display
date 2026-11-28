@@ -6,6 +6,8 @@ const { test } = require("node:test");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const countryData = html.match(/<script type="application\/json" id="countryTimezoneData">([\s\S]*?)<\/script>/)[1];
+const { parseCoordinates, parseZoneTable } = require("../scripts/generate-timezones.cjs");
 
 class Element {
   constructor() {
@@ -20,11 +22,13 @@ class Element {
   setAttribute(key, value) { this.attributes[key] = value; }
   removeAttribute(key) { delete this.attributes[key]; }
   addEventListener(type, callback) { this.listeners[type] = callback; }
+  focus() { this.focused = true; }
+  matches(selector) { return this.className?.split(" ").includes(selector.slice(1)); }
   getBoundingClientRect() { return { left: 270, top: 400, width: 260, height: 200 }; }
-  querySelectorAll() {
+  querySelectorAll(selector) {
     return this.children.flatMap(child => [
-      ...(child.attributes["aria-describedby"] ? [child] : []),
-      ...child.querySelectorAll()
+      ...((selector.startsWith(".") ? child.matches(selector) : selector === "[aria-describedby]" ? child.attributes["aria-describedby"] : child.dataset.zone) ? [child] : []),
+      ...child.querySelectorAll(selector)
     ]);
   }
 }
@@ -35,7 +39,11 @@ function setup(saved) {
   class FixedDate extends Date {
     constructor(...args) { super(...(args.length ? args : ["2026-01-15T00:00:00Z"])); }
   }
-  const document = { activeElement: null, createElement: () => new Element() };
+  const document = {
+    activeElement: null,
+    createElement: () => new Element(),
+    getElementById: id => id === "countryTimezoneData" ? { textContent: countryData } : elements[id]
+  };
   const context = vm.createContext({
     Intl, Date: FixedDate, elements, document,
     window: { innerWidth: 390, innerHeight: 800 },
@@ -51,7 +59,8 @@ function setup(saved) {
   const controls = script.slice(script.indexOf("    function makeTimezoneOption("), script.indexOf("    function getWeatherMeta("));
   const weather = script.slice(script.indexOf("    function getWeatherOption("), script.indexOf("    function getWeatherUrl("));
   const render = script.slice(script.indexOf("    function renderWorldClocks("), script.indexOf("    function resizeCanvas("));
-  vm.runInContext(constants + normalization + controls + weather + render + "\nglobalThis.state = loadSettings();", context);
+  const changeHandler = script.slice(script.indexOf('    elements.zonePickerList.addEventListener("change"'), script.indexOf('    elements.zonePickerList.addEventListener("click"'));
+  vm.runInContext(constants + normalization + controls + weather + render + "\nglobalThis.state = loadSettings();\n" + changeHandler, context);
   return { elements, document, context, run: code => vm.runInContext(code, context), store };
 }
 
@@ -91,13 +100,13 @@ test("every offered offset has a current or seasonal example", () => {
   }
 });
 
-test("legacy city clocks convert at their current offsets and retain weather cities", () => {
+test("legacy city clocks retain their locations and weather cities", () => {
   const app = setup({ worldClocks: [{ label: "Sydney", zone: "Australia/Sydney" }, { label: "London", zone: "Europe/London" }] });
-  assert.equal(app.run("state.worldClocks[0].offsetMinutes"), 660);
-  assert.equal(app.run("state.worldClocks[1].offsetMinutes"), 0);
+  assert.equal(app.run("getClockOffset(state.worldClocks[0])"), 660);
+  assert.equal(app.run("getClockOffset(state.worldClocks[1])"), 0);
   assert.equal(app.run("state.worldClocks[0].zone"), "Australia/Sydney");
   assert.equal(app.run("getWeatherClocks()[1].weatherLabel"), "Sydney");
-  assert.equal(JSON.parse(app.store.get("night-display-settings")).worldClocks[0].offsetMinutes, 660);
+  assert.equal(JSON.parse(app.store.get("night-display-settings")).worldClocks[0].kind, "location");
 });
 
 test("saved fixed offsets and zero survive normalization", () => {
@@ -127,9 +136,10 @@ test("GMT selection saves the fixed value, prefers Kuala Lumpur, and ignores inv
 });
 
 test("picker shows GMT labels with a focusable info button and selectable current value", () => {
-  const app = setup({ worldClocks: [{ zone: "Asia/Kuala_Lumpur" }] });
+  const app = setup({ worldClocks: [{ zone: "Asia/Kuala_Lumpur", offsetMinutes: 480 }] });
   app.run("renderZoneControls()");
-  const [select, info, remove] = app.elements.zonePickerList.children[0].children;
+  const [country, select, info, remove] = app.elements.zonePickerList.children[0].children;
+  assert.equal(country.children.find(option => option.selected).value, "GMT");
   assert.ok(select.children.every(option => /^GMT[+-]/.test(option.textContent)));
   assert.equal(select.children.find(option => option.selected).textContent, "GMT+8");
   assert.match(info.attributes["aria-label"], /Countries and cities using GMT\+8/);
@@ -166,11 +176,11 @@ test("fixed clock does not jump with its representative city's daylight saving",
   assert.match(app.elements.worldClocks.children[0].children[0].textContent, /GMT\+0/);
 });
 
-test("add/remove respects limits and new clocks use unused offsets", () => {
+test("add/remove respects limits and new clocks use unused locations", () => {
   const app = setup({ worldClocks: [{ zone: "Australia/Sydney" }] });
   app.run("addWorldClock()");
   assert.equal(app.run("state.worldClocks.length"), 2);
-  assert.notEqual(app.run("state.worldClocks[0].offsetMinutes"), app.run("state.worldClocks[1].offsetMinutes"));
+  assert.notEqual(app.run("state.worldClocks[0].zone"), app.run("state.worldClocks[1].zone"));
   for (let i = 0; i < 8; i++) app.run("addWorldClock()");
   assert.equal(app.run("state.worldClocks.length"), 6);
   for (let i = 0; i < 8; i++) app.run("removeWorldClock(0)");
@@ -191,4 +201,107 @@ test("local weather deduplication keeps fixed clocks with a different offset", (
   assert.equal(app.run("getWeatherClocks().length"), 2);
   app.run("state.worldClocks[0].offsetMinutes = 480");
   assert.equal(app.run("getWeatherClocks().length"), 1);
+});
+
+test("embedded list covers countries and territories, with valid representative coordinates", () => {
+  const rows = JSON.parse(countryData);
+  assert.ok(rows.length >= 400);
+  assert.ok(new Set(rows.map(row => row[0])).size >= 240);
+  assert.equal(rows.filter(row => row[0] === "AU").length, 12);
+  for (const [country, zone, latitude, longitude] of rows) {
+    assert.match(country, /^[A-Z]{2}$/);
+    assert.ok(zone.includes("/"));
+    assert.ok(Math.abs(latitude) <= 90);
+    assert.ok(Math.abs(longitude) <= 180);
+  }
+});
+
+test("IANA generator parses degrees/minutes/seconds and rejects malformed rows", () => {
+  assert.deepEqual(parseCoordinates("-3352+15113"), [-33.86667, 151.21667]);
+  assert.deepEqual(parseCoordinates("+690650-1050310"), [69.11389, -105.05278]);
+  assert.equal(parseZoneTable("# comment\nAU\t-3352+15113\tAustralia/Sydney\tNSW\n")[0][4], "NSW");
+  assert.throws(() => parseCoordinates("invalid"));
+  assert.throws(() => parseCoordinates("+9160+18100"));
+  assert.throws(() => parseZoneTable("XX\tbad\tZone/City"));
+});
+
+test("country picker exposes Australia's individual regions with their GMT offsets", () => {
+  const app = setup({ worldClocks: [{ zone: "Europe/London", offsetMinutes: 0 }] });
+  app.run('setClockCountry(0, "AU")');
+  assert.equal(app.run("state.worldClocks[0].kind"), "location");
+  assert.equal(app.run("state.worldClocks[0].countryCode"), "AU");
+  const [country, region] = app.elements.zonePickerList.children[0].children;
+  assert.equal(country.children.find(option => option.selected).textContent, "Australia");
+  const labels = region.children.map(option => option.textContent);
+  for (const label of ["Sydney · GMT+11", "Perth · GMT+8", "Adelaide · GMT+10:30", "Darwin · GMT+9:30"]) {
+    assert.ok(labels.includes(label), label);
+  }
+  assert.ok(country.children.some(option => option.textContent === "Malaysia"));
+  assert.ok(country.children.some(option => option.textContent === "Singapore"));
+  assert.ok(country.children.some(option => option.textContent === "United States"));
+});
+
+test("selecting a region follows daylight saving without changing fixed clocks", () => {
+  const app = setup({ worldClocks: [{ zone: "Australia/Sydney", offsetMinutes: 600 }, { zone: "Australia/Perth", offsetMinutes: 480 }] });
+  app.run('setWorldClock(0, "Australia/Sydney")');
+  assert.equal(app.run("state.worldClocks[0].kind"), "location");
+  app.run('renderWorldClocks(new Date("2026-01-15T12:00:00Z"), { force: true })');
+  assert.match(app.elements.worldClocks.children[0].children[1].textContent, /11:00/);
+  assert.match(app.elements.worldClocks.children[0].children[2].textContent, /GMT\+11/);
+  app.run('renderWorldClocks(new Date("2026-07-15T12:00:00Z"), { force: true })');
+  assert.match(app.elements.worldClocks.children[0].children[1].textContent, /10:00/);
+  assert.match(app.elements.worldClocks.children[0].children[2].textContent, /GMT\+10/);
+  assert.equal(app.run("state.worldClocks[1].kind"), "fixed");
+  assert.equal(app.run("state.worldClocks[1].offsetMinutes"), 480);
+  const region = app.elements.zonePickerList.children[0].children[1];
+  assert.match(region.children.find(option => option.value === "Australia/Sydney").textContent, /GMT\+10/);
+});
+
+test("switching to fixed GMT freezes the selected location's current offset", () => {
+  const app = setup({ worldClocks: [{ zone: "Australia/Sydney", kind: "location" }] });
+  app.run('setClockCountry(0, "GMT")');
+  assert.equal(app.run("state.worldClocks[0].kind"), "fixed");
+  assert.equal(app.run("state.worldClocks[0].offsetMinutes"), 660);
+});
+
+test("new regional choices have named weather locations and usable coordinates", () => {
+  const app = setup({ worldClocks: [{ zone: "Europe/London" }] });
+  app.run('setWorldClock(0, "Australia/Adelaide")');
+  assert.equal(app.run("getWeatherOption(state.worldClocks[0]).clockLabel"), "Adelaide");
+  assert.equal(app.run("getWeatherOption(state.worldClocks[0]).latitude"), -34.91667);
+  assert.equal(app.run("getWeatherClocks()[1].weatherLabel"), "Adelaide");
+  const info = app.elements.zonePickerList.children[0].children[2];
+  info.listeners.focus();
+  assert.match(app.elements.timezoneTooltip.textContent, /Australia · Adelaide/);
+  assert.match(app.elements.timezoneTooltip.textContent, /South Australia/);
+});
+
+test("country change to the visitor's region prefers their local city", () => {
+  const app = setup({ worldClocks: [{ zone: "Europe/London" }] });
+  app.run('setClockCountry(0, "MY")');
+  assert.equal(app.run("state.worldClocks[0].zone"), "Asia/Kuala_Lumpur");
+  assert.equal(app.run("state.worldClocks[0].kind"), "location");
+  app.run('setClockCountry(0, "not-a-country")');
+  assert.equal(app.run("state.worldClocks[0].zone"), "Asia/Kuala_Lumpur");
+});
+
+test("formatter cache stays bounded while browsing the complete list", () => {
+  const app = setup();
+  app.run("countryTimezones.filter(option => isValidTimeZone(option.zone)).forEach(option => getZoneOffsetMinutes(option.zone))");
+  assert.ok(app.run("offsetFormatters.size") <= 64);
+});
+
+test("country and region changes retain keyboard focus after controls rebuild", () => {
+  const app = setup({ worldClocks: [{ zone: "Europe/London" }] });
+  app.run("renderZoneControls()");
+  let country = app.elements.zonePickerList.children[0].children[0];
+  country.value = "AU";
+  app.elements.zonePickerList.listeners.change({ target: country });
+  country = app.elements.zonePickerList.children[0].children[0];
+  assert.equal(country.focused, true);
+  const region = app.elements.zonePickerList.children[0].children[1];
+  region.value = "Australia/Perth";
+  app.elements.zonePickerList.listeners.change({ target: region });
+  assert.equal(app.elements.zonePickerList.children[0].children[1].focused, true);
+  assert.equal(app.run("state.worldClocks[0].zone"), "Australia/Perth");
 });
