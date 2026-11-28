@@ -47,9 +47,9 @@ Use the background dropdown to choose from the built-in library: the original lo
 
 Leave `eco` enabled for the coolest, lowest-memory version of the display. Turning it off brings back richer motion. Very large uploaded MP4/GIF backgrounds can still use more memory because the browser has to decode that media.
 
-Use the timezone row to choose which country or city clocks appear. The `+` button adds another clock, and each `-` button removes one.
+Use the timezone row to choose fixed GMT offsets from GMT-12 to GMT+14, including half-hour and quarter-hour offsets. Hover, focus, or tap the info icon beside each choice for example countries and cities currently using that offset. GMT+8 includes Malaysia and Singapore. Examples reflect daylight saving, but a selected GMT offset stays fixed year-round. Saved city clocks keep their current time when first converted. The `+` button adds another clock, and each `-` button removes one.
 
-The weather card starts with local weather from the browser timezone, then rotates through the selected clock cities. Weather is loaded in the browser from Open-Meteo, so it needs an internet connection.
+The weather card starts with local weather from the browser timezone, then rotates through a representative city for each selected GMT offset. Saved clocks retain their previous weather city; new GMT+8 clocks prefer Kuala Lumpur. The city name is shown on the weather card. Offsets without a matching city in the library show no forecast instead of unrelated weather. Weather is loaded in the browser from Open-Meteo, so it needs an internet connection.
 
 ## Running Locally
 
@@ -70,6 +70,14 @@ http://localhost:4173
 This is a static site, so pushing `index.html` to GitHub makes the source available, but visitors need a hosted URL to use it easily. Netlify can publish straight from the GitHub repo; after you push changes, trigger a new deploy or let Netlify auto-deploy from the connected branch.
 
 The status message, toggles, chosen timezones, chosen library background, and custom background stay in each visitor's own browser storage. Weather requests go directly from the visitor's browser to Open-Meteo for the selected city coordinates; the app does not send those choices to GitHub, Netlify, or a shared app server.
+
+## Tests
+
+Run the timezone regression tests with Node.js:
+
+```bash
+node --test tests/timezones.test.cjs
+```
 
 ## Customizing
 

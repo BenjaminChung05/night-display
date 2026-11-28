@@ -1145,6 +1145,30 @@
       padding: 0;
     }
 
+    .zone-info {
+      width: 2.28rem;
+      padding: 0;
+    }
+
+    .timezone-tooltip {
+      position: fixed;
+      z-index: 20;
+      width: max-content;
+      max-width: min(22rem, calc(100vw - 2rem));
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid #526b62;
+      border-radius: 6px;
+      background: #111b1a;
+      color: #eef6f3;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.35);
+    }
+
     .icon-button,
     .theme-button {
       display: inline-grid;
@@ -1604,24 +1628,25 @@
   </main>
 
   <dialog class="release-notes" id="releaseNotes" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesSummary">
-    <time datetime="2026-11-16">November 16, 2026 update</time>
+    <time datetime="2026-11-28">November 28, 2026 update</time>
     <h2 id="releaseNotesTitle">What's new</h2>
-    <p id="releaseNotesSummary">Settings are now in the bottom-left corner, clear of the Netlify badge.</p>
+    <p id="releaseNotesSummary">Choose your clocks by GMT offset.</p>
     <ul>
-      <li>Moving your mouse no longer brings up the controls.</li>
-      <li>Click the gear in the bottom-left corner to open settings. They stay open while you edit.</li>
-      <li>Close settings with the gear, Escape, or a click outside. Fullscreen changes close them automatically.</li>
+      <li>Clock choices now use fixed GMT offsets, including half-hour and quarter-hour offsets.</li>
+      <li>Hover, focus, or tap the info icon beside a clock choice for example countries and cities currently using that offset.</li>
+      <li>The settings gear stays in the bottom-left corner, clear of the Netlify badge.</li>
     </ul>
     <form class="release-actions" method="dialog">
       <button value="settings">Open settings</button>
       <button value="dismiss" autofocus>Got it</button>
     </form>
   </dialog>
+  <div class="timezone-tooltip" id="timezoneTooltip" role="tooltip" hidden></div>
 
   <script>
     const storageKey = "night-display-settings";
     const releaseNotesKey = "night-display-release-seen";
-    const currentRelease = "2026-11-16-settings-position";
+    const currentRelease = "2026-11-28-gmt-picker";
     const maxWorldClocks = 6;
     const defaultWorldClocks = [
       { label: "Sydney", zone: "Australia/Sydney" },
@@ -1657,8 +1682,38 @@
       { label: "Brazil · Sao Paulo", clockLabel: "Sao Paulo", zone: "America/Sao_Paulo", latitude: -23.5558, longitude: -46.6396 },
       { label: "New Zealand · Auckland", clockLabel: "Auckland", zone: "Pacific/Auckland", latitude: -36.8509, longitude: 174.7645 },
       { label: "Hawaii · Honolulu", clockLabel: "Honolulu", zone: "Pacific/Honolulu", latitude: 21.3099, longitude: -157.8581 },
-      { label: "UTC · Greenwich", clockLabel: "UTC", zone: "UTC", latitude: 51.4779, longitude: -0.0015 }
+      { label: "UTC · Greenwich", clockLabel: "UTC", zone: "UTC", latitude: 51.4779, longitude: -0.0015 },
+      { label: "United States · Baker and Howland Islands", clockLabel: "Baker Islands", zone: "Etc/GMT+12" },
+      { label: "American Samoa · Pago Pago", clockLabel: "Pago Pago", zone: "Pacific/Pago_Pago", latitude: -14.28, longitude: -170.70 },
+      { label: "French Polynesia · Marquesas Islands", clockLabel: "Marquesas", zone: "Pacific/Marquesas", latitude: -8.91, longitude: -140.10 },
+      { label: "United States · Anchorage", clockLabel: "Anchorage", zone: "America/Anchorage", latitude: 61.22, longitude: -149.90 },
+      { label: "Canada · Halifax", clockLabel: "Halifax", zone: "America/Halifax", latitude: 44.65, longitude: -63.57 },
+      { label: "Canada · St. John's", clockLabel: "St. John's", zone: "America/St_Johns", latitude: 47.56, longitude: -52.71 },
+      { label: "Brazil · Fernando de Noronha", clockLabel: "Fernando de Noronha", zone: "America/Noronha", latitude: -3.85, longitude: -32.42 },
+      { label: "Cabo Verde · Praia", clockLabel: "Praia", zone: "Atlantic/Cape_Verde", latitude: 14.92, longitude: -23.51 },
+      { label: "Pakistan · Karachi", clockLabel: "Karachi", zone: "Asia/Karachi", latitude: 24.86, longitude: 67.01 },
+      { label: "Iran · Tehran", clockLabel: "Tehran", zone: "Asia/Tehran", latitude: 35.69, longitude: 51.39 },
+      { label: "Afghanistan · Kabul", clockLabel: "Kabul", zone: "Asia/Kabul", latitude: 34.56, longitude: 69.21 },
+      { label: "Nepal · Kathmandu", clockLabel: "Kathmandu", zone: "Asia/Kathmandu", latitude: 27.72, longitude: 85.32 },
+      { label: "Bangladesh · Dhaka", clockLabel: "Dhaka", zone: "Asia/Dhaka", latitude: 23.81, longitude: 90.41 },
+      { label: "Myanmar · Yangon", clockLabel: "Yangon", zone: "Asia/Yangon", latitude: 16.87, longitude: 96.20 },
+      { label: "Australia · Eucla", clockLabel: "Eucla", zone: "Australia/Eucla", latitude: -31.68, longitude: 128.88 },
+      { label: "Australia · Darwin", clockLabel: "Darwin", zone: "Australia/Darwin", latitude: -12.46, longitude: 130.84 },
+      { label: "Australia · Brisbane", clockLabel: "Brisbane", zone: "Australia/Brisbane", latitude: -27.47, longitude: 153.03 },
+      { label: "Australia · Lord Howe Island", clockLabel: "Lord Howe Island", zone: "Australia/Lord_Howe", latitude: -31.55, longitude: 159.08 },
+      { label: "New Caledonia · Noumea", clockLabel: "Noumea", zone: "Pacific/Noumea", latitude: -22.28, longitude: 166.46 },
+      { label: "Fiji · Suva", clockLabel: "Suva", zone: "Pacific/Fiji", latitude: -18.14, longitude: 178.44 },
+      { label: "New Zealand · Chatham Islands", clockLabel: "Chatham Islands", zone: "Pacific/Chatham", latitude: -43.95, longitude: -176.56 },
+      { label: "Samoa · Apia", clockLabel: "Apia", zone: "Pacific/Apia", latitude: -13.83, longitude: -171.75 },
+      { label: "Kiribati · Kiritimati", clockLabel: "Kiritimati", zone: "Pacific/Kiritimati", latitude: 1.87, longitude: -157.43 }
     ];
+    const offsetFormatters = new Map();
+    let offsetCacheMinute = null;
+    const offsetCache = new Map();
+    const gmtOffsets = [
+      ...Array.from({ length: 27 }, (_, index) => (index - 12) * 60),
+      -570, -210, -150, 210, 270, 330, 345, 390, 525, 570, 630, 765, 825
+    ].sort((a, b) => a - b);
 
     const defaults = {
       theme: "midnight",
@@ -1752,6 +1807,7 @@
       controlsToggle: document.getElementById("controlsToggle"),
       releaseNotes: document.getElementById("releaseNotes"),
       releaseNotesButton: document.getElementById("releaseNotesButton"),
+      timezoneTooltip: document.getElementById("timezoneTooltip"),
       zoneControls: document.getElementById("zoneControls"),
       zonePickerList: document.getElementById("zonePickerList"),
       addZoneButton: document.getElementById("addZoneButton"),
@@ -1795,7 +1851,15 @@
     function loadSettings() {
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey));
-        return normalizeSettings({ ...defaults, ...saved });
+        const normalized = normalizeSettings({ ...defaults, ...saved });
+        if (!Array.isArray(saved?.worldClocks) || saved.worldClocks.some((clock) => !Number.isInteger(clock?.offsetMinutes))) {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(normalized));
+          } catch {
+            // Keep the converted clocks usable even if storage is blocked.
+          }
+        }
+        return normalized;
       } catch {
         return normalizeSettings({ ...defaults });
       }
@@ -1806,7 +1870,53 @@
     }
 
     function getDefaultWorldClocks() {
-      return defaultWorldClocks.map((clock) => ({ ...clock }));
+      return defaultWorldClocks.map((clock) => {
+        const offsetMinutes = getZoneOffsetMinutes(clock.zone);
+        return { ...clock, label: formatOffsetMinutes(offsetMinutes), offsetMinutes };
+      });
+    }
+
+    function formatOffsetMinutes(offsetMinutes) {
+      const sign = offsetMinutes >= 0 ? "+" : "-";
+      const absolute = Math.abs(offsetMinutes);
+      const minutes = absolute % 60;
+      return `GMT${sign}${Math.floor(absolute / 60)}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}`;
+    }
+
+    function getZoneOffsetMinutes(zone, now = new Date()) {
+      const minute = Math.floor(now.getTime() / 60000);
+      if (minute !== offsetCacheMinute) {
+        offsetCache.clear();
+        offsetCacheMinute = minute;
+      }
+      if (offsetCache.has(zone)) {
+        return offsetCache.get(zone);
+      }
+      if (!offsetFormatters.has(zone)) {
+        offsetFormatters.set(zone, new Intl.DateTimeFormat("en-US", {
+          timeZone: zone, timeZoneName: "longOffset"
+        }));
+      }
+      const name = offsetFormatters.get(zone).formatToParts(now).find((part) => part.type === "timeZoneName").value;
+      const match = name.match(/^GMT([+-])(\d{1,2})(?::(\d{2}))?$/);
+      const minutes = match ? (Number(match[2]) * 60 + Number(match[3] || 0)) * (match[1] === "-" ? -1 : 1) : 0;
+      offsetCache.set(zone, minutes);
+      return minutes;
+    }
+
+    function getOffsetLocations(offsetMinutes, now = new Date()) {
+      return timezoneLibrary.filter((option) => getZoneOffsetMinutes(option.zone, now) === offsetMinutes);
+    }
+
+    function getOffsetDescription(offsetMinutes, now = new Date()) {
+      const locations = getOffsetLocations(offsetMinutes, now);
+      const seasonalLocations = locations.length ? [] : timezoneLibrary.filter((option) => {
+        return [0, 6].some((month) => getZoneOffsetMinutes(option.zone, new Date(Date.UTC(now.getUTCFullYear(), month, 15))) === offsetMinutes);
+      });
+      const examples = locations.length
+        ? `Currently used in:\n${locations.map((option) => option.label).join("\n")}`
+        : `Seasonal examples:\n${seasonalLocations.map((option) => option.label).join("\n") || "No example locations in this library."}`;
+      return `${formatOffsetMinutes(offsetMinutes)}\n${examples}\n\nExamples only. Regional offsets can change with daylight saving; this clock stays fixed.`;
     }
 
     function isValidTimeZone(zone) {
@@ -1826,23 +1936,13 @@
       const source = Array.isArray(clocks) ? clocks : getDefaultWorldClocks();
       const normalized = source
         .map((clock) => {
-          const option = getTimezoneOption(clock.zone);
-
-          if (option) {
-            return {
-              label: option.clockLabel,
-              zone: option.zone
-            };
+          if (!clock || typeof clock.zone !== "string" || (!getTimezoneOption(clock.zone) && !isValidTimeZone(clock.zone))) {
+            return null;
           }
-
-          if (clock.label && clock.zone && isValidTimeZone(clock.zone)) {
-            return {
-              label: String(clock.label).slice(0, 24),
-              zone: clock.zone
-            };
-          }
-
-          return null;
+          const offsetMinutes = Number.isInteger(clock.offsetMinutes) && clock.offsetMinutes >= -720 && clock.offsetMinutes <= 840
+            ? clock.offsetMinutes
+            : getZoneOffsetMinutes(clock.zone);
+          return { label: formatOffsetMinutes(offsetMinutes), zone: clock.zone, offsetMinutes };
         })
         .filter(Boolean)
         .slice(0, maxWorldClocks);
@@ -1962,33 +2062,43 @@
       renderWeatherCard();
     }
 
-    function makeTimezoneOption(option, selectedZone) {
-      const element = new Option(option.label, option.zone);
-      element.selected = option.zone === selectedZone;
+    function makeTimezoneOption(offsetMinutes, selectedOffset) {
+      const element = new Option(formatOffsetMinutes(offsetMinutes), String(offsetMinutes));
+      element.selected = offsetMinutes === selectedOffset;
       return element;
     }
 
     function renderZoneControls() {
+      hideTimezoneTooltip();
       state.worldClocks = normalizeWorldClocks(state.worldClocks);
       elements.zonePickerList.replaceChildren(...state.worldClocks.map((clock, index) => {
         const picker = document.createElement("div");
         const select = document.createElement("select");
         const removeButton = document.createElement("button");
-        const knownOption = getTimezoneOption(clock.zone);
+        const infoButton = document.createElement("button");
 
         picker.className = "zone-picker";
         select.className = "zone-select";
         select.dataset.zoneIndex = String(index);
-        select.title = `Timezone clock ${index + 1}`;
-        select.setAttribute("aria-label", `Timezone clock ${index + 1}`);
-        select.replaceChildren(...timezoneLibrary.map((option) => makeTimezoneOption(option, clock.zone)));
+        select.title = `GMT offset for clock ${index + 1}`;
+        select.setAttribute("aria-label", `GMT offset for clock ${index + 1}`);
+        select.replaceChildren(...gmtOffsets.map((offset) => makeTimezoneOption(offset, clock.offsetMinutes)));
 
-        if (!knownOption) {
-          select.append(makeTimezoneOption({
-            label: `${clock.label} · saved`,
-            zone: clock.zone
-          }, clock.zone));
+        if (!gmtOffsets.includes(clock.offsetMinutes)) {
+          select.append(makeTimezoneOption(clock.offsetMinutes, clock.offsetMinutes));
         }
+
+        infoButton.className = "icon-button zone-info";
+        infoButton.type = "button";
+        infoButton.textContent = "\u24d8";
+        infoButton.setAttribute("aria-label", `Countries and cities using ${clock.label}`);
+        infoButton.addEventListener("pointerenter", () => showTimezoneTooltip(infoButton, clock.offsetMinutes));
+        infoButton.addEventListener("focus", () => showTimezoneTooltip(infoButton, clock.offsetMinutes));
+        infoButton.addEventListener("click", () => showTimezoneTooltip(infoButton, clock.offsetMinutes));
+        infoButton.addEventListener("pointerleave", () => {
+          if (document.activeElement !== infoButton) hideTimezoneTooltip();
+        });
+        infoButton.addEventListener("blur", hideTimezoneTooltip);
 
         removeButton.className = "icon-button zone-remove";
         removeButton.type = "button";
@@ -1998,7 +2108,7 @@
         removeButton.setAttribute("aria-label", `Remove ${clock.label}`);
         removeButton.disabled = state.worldClocks.length <= 1;
 
-        picker.append(select, removeButton);
+        picker.append(select, infoButton, removeButton);
         return picker;
       }));
 
@@ -2008,16 +2118,37 @@
         : "Add timezone clock";
     }
 
-    function setWorldClock(index, zone) {
-      const option = getTimezoneOption(zone);
+    function showTimezoneTooltip(button, offsetMinutes) {
+      const tooltip = elements.timezoneTooltip;
+      tooltip.textContent = getOffsetDescription(offsetMinutes);
+      tooltip.hidden = false;
+      button.setAttribute("aria-describedby", "timezoneTooltip");
+      const anchor = button.getBoundingClientRect();
+      const box = tooltip.getBoundingClientRect();
+      const left = Math.max(16, Math.min(anchor.left, window.innerWidth - box.width - 16));
+      const top = Math.max(16, Math.min(anchor.top - box.height - 8, window.innerHeight - box.height - 16));
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
 
-      if (!option || !state.worldClocks[index]) {
+    function hideTimezoneTooltip() {
+      elements.timezoneTooltip.hidden = true;
+      elements.zonePickerList.querySelectorAll("[aria-describedby]").forEach((button) => button.removeAttribute("aria-describedby"));
+    }
+
+    function setWorldClock(index, value) {
+      const offsetMinutes = Number(value);
+      if (!gmtOffsets.includes(offsetMinutes) || !state.worldClocks[index]) {
         return;
       }
-
+      const locations = getOffsetLocations(offsetMinutes);
+      const option = locations.find((location) => location.zone === state.worldClocks[index].zone)
+        || locations.find((location) => location.zone === "Asia/Kuala_Lumpur")
+        || locations[0];
       state.worldClocks[index] = {
-        label: option.clockLabel,
-        zone: option.zone
+        label: formatOffsetMinutes(offsetMinutes),
+        zone: option?.zone || "UTC",
+        offsetMinutes
       };
       saveSettings();
       renderZoneControls();
@@ -2030,12 +2161,14 @@
         return;
       }
 
-      const usedZones = new Set(state.worldClocks.map((clock) => clock.zone));
-      const nextOption = timezoneLibrary.find((option) => !usedZones.has(option.zone)) || timezoneLibrary[0];
+      const usedOffsets = new Set(state.worldClocks.map((clock) => clock.offsetMinutes));
+      const nextOption = timezoneLibrary.find((option) => !usedOffsets.has(getZoneOffsetMinutes(option.zone))) || timezoneLibrary[0];
+      const offsetMinutes = getZoneOffsetMinutes(nextOption.zone);
 
       state.worldClocks.push({
-        label: nextOption.clockLabel,
-        zone: nextOption.zone
+        label: formatOffsetMinutes(offsetMinutes),
+        zone: nextOption.zone,
+        offsetMinutes
       });
       saveSettings();
       applySettings();
@@ -2087,7 +2220,11 @@
     }
 
     function getWeatherOption(clock) {
-      return getTimezoneOption(clock.zone);
+      if (clock.zone === "UTC" && Number.isInteger(clock.offsetMinutes) && clock.offsetMinutes !== 0) {
+        return null;
+      }
+      const option = getTimezoneOption(clock.zone);
+      return Number.isFinite(option?.latitude) && Number.isFinite(option?.longitude) ? option : null;
     }
 
     function getLocalWeatherClock() {
@@ -2106,7 +2243,10 @@
     }
 
     function getWeatherClocks() {
-      const clocks = normalizeWorldClocks(state.worldClocks).map((clock) => ({ ...clock }));
+      const clocks = normalizeWorldClocks(state.worldClocks).map((clock) => ({
+        ...clock,
+        weatherLabel: getWeatherOption(clock)?.clockLabel || clock.label
+      }));
       const localClock = getLocalWeatherClock();
 
       if (!localClock) {
@@ -2115,7 +2255,7 @@
 
       return [
         localClock,
-        ...clocks.filter((clock) => clock.zone !== localClock.zone)
+        ...clocks.filter((clock) => clock.zone !== localClock.zone || clock.offsetMinutes !== getZoneOffsetMinutes(localClock.zone))
       ];
     }
 
@@ -2215,6 +2355,13 @@
       elements.weatherRotator.hidden = false;
       elements.weatherPlace.textContent = `${clock.weatherLabel || clock.label} weather`;
       elements.weatherIndex.textContent = `${weatherRotationIndex + 1}/${weatherClocks.length}`;
+
+      if (!option) {
+        elements.weatherIcon.textContent = "--";
+        elements.weatherSummary.textContent = "No forecast city for this offset";
+        elements.weatherDetail.textContent = "The clock still displays the selected GMT time";
+        return;
+      }
 
       if (weather) {
         const precipitationText = Number.isFinite(weather.precipitationChance)
@@ -2555,7 +2702,7 @@
 
     function renderWorldClocks(now = new Date(), { force = false } = {}) {
       state.worldClocks = normalizeWorldClocks(state.worldClocks);
-      const keyParts = state.worldClocks.flatMap((clock) => [clock.label, clock.zone]);
+      const keyParts = state.worldClocks.flatMap((clock) => [clock.label, clock.zone, clock.offsetMinutes]);
       const clockKey = [
         now.getFullYear(),
         now.getMonth(),
@@ -2577,19 +2724,19 @@
         const label = document.createElement("div");
         const timeElement = document.createElement("div");
         const dateElement = document.createElement("div");
+        const shifted = new Date(now.getTime() + clock.offsetMinutes * 60000);
         const time = new Intl.DateTimeFormat(undefined, {
-          timeZone: clock.zone,
+          timeZone: "UTC",
           hour: "numeric",
           minute: "2-digit",
           hour12: !state.use24h
-        }).format(now);
+        }).format(shifted);
         const date = new Intl.DateTimeFormat(undefined, {
-          timeZone: clock.zone,
+          timeZone: "UTC",
           weekday: "short",
           month: "short",
-          day: "numeric",
-          timeZoneName: "short"
-        }).format(now);
+          day: "numeric"
+        }).format(shifted);
 
         article.className = "zone-clock";
         label.className = "zone-label";
@@ -2597,7 +2744,7 @@
         dateElement.className = "zone-date";
         label.textContent = clock.label;
         timeElement.textContent = time;
-        dateElement.textContent = date;
+        dateElement.textContent = `${date}, ${clock.label}`;
         article.append(label, timeElement, dateElement);
 
         return article;
@@ -2707,6 +2854,7 @@
     }
 
     function setControlsOpen(open) {
+      if (!open) hideTimezoneTooltip();
       if (!open && elements.controls.contains(document.activeElement)) {
         elements.controlsToggle.focus({ preventScroll: true });
       }
@@ -3020,6 +3168,7 @@
       }
     });
     document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") hideTimezoneTooltip();
       if (event.key === "Escape" && elements.app.classList.contains("controls-open")) {
         setControlsOpen(false);
       }
@@ -3150,6 +3299,8 @@
     });
 
     window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("resize", hideTimezoneTooltip);
+    elements.controls.addEventListener("scroll", hideTimezoneTooltip, { passive: true });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         cancelAnimationFrame(animationFrame);
