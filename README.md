@@ -33,6 +33,8 @@ Open `index.html` in a browser.
 
 Click the small settings gear in the bottom-left corner to open the controls. It sits away from Netlify's bottom-right badge. The controls stay open while you edit; click the gear again, click outside, or press Escape to close them. Moving the mouse does not reopen them.
 
+The brightness slider dims only the clock and background. The settings gear stays visible at a steady, subdued contrast, and the open controls stay readable even at the lowest display brightness.
+
 A "What's new" notice introduces the latest update on first launch. Dismissing it is saved in that browser, so it does not appear again for the same release. Use the info button in settings to reopen it. If browser storage is blocked or cleared, the notice can appear again.
 
 For Discord, open settings and click the fullscreen button. Entering or leaving fullscreen closes the controls automatically.
@@ -79,6 +81,12 @@ Run the timezone regression tests with Node.js:
 
 ```bash
 node --test tests/timezones.test.cjs
+```
+
+Run the display-dimming structure and contrast checks with Python 3:
+
+```bash
+python3 tests/bedtime_controls_test.py
 ```
 
 The public-domain [IANA country/timezone data](https://data.iana.org/time-zones/tzdb/zone.tab) is embedded in `index.html`, so it works without a network request. To refresh it from an IANA `zone.tab` file:

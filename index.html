@@ -64,6 +64,15 @@
       min-height: 100vh;
       place-items: center;
       isolation: isolate;
+    }
+
+    .display-surface {
+      position: relative;
+      display: grid;
+      width: 100%;
+      min-height: 100vh;
+      place-items: center;
+      isolation: isolate;
       filter: brightness(var(--brightness));
       transition: filter 240ms ease;
     }
@@ -997,15 +1006,23 @@
       width: 2.75rem;
       height: 2.75rem;
       padding: 0;
-      opacity: 0.35;
+      border-color: #506460;
+      background: #152321;
+      color: #c3d1cf;
+      opacity: 1;
       font-size: 1.35rem;
-      transition: opacity 180ms ease;
+      transition: background 180ms ease, border-color 180ms ease;
     }
 
-    .controls-toggle:hover,
-    .controls-toggle:focus-visible,
-    .controls-toggle[aria-expanded="true"] {
-      opacity: 1;
+    .icon-button.controls-toggle:hover,
+    .icon-button.controls-toggle[aria-expanded="true"] {
+      border-color: #93aaa4;
+      background: #213633;
+    }
+
+    .icon-button.controls-toggle:focus-visible {
+      outline: 2px solid #c3d1cf;
+      outline-offset: 3px;
     }
 
     .release-notes {
@@ -1537,6 +1554,7 @@
 </head>
 <body class="theme-midnight">
   <main class="app" id="app">
+    <div class="display-surface" id="displaySurface">
     <div class="media-background" id="mediaBackground" aria-hidden="true"></div>
     <div class="sky"></div>
     <div class="aurora"></div>
@@ -1590,6 +1608,8 @@
       </article>
     </section>
 
+    </div>
+
     <button class="icon-button controls-toggle" id="controlsToggle" title="Open settings" aria-label="Open settings" aria-controls="controls" aria-expanded="false">&#9881;</button>
     <section class="controls" id="controls" aria-label="Night display controls" inert>
       <div class="control-row">
@@ -1633,13 +1653,13 @@
   </main>
 
   <dialog class="release-notes" id="releaseNotes" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesSummary">
-    <time datetime="2026-11-29">November 29, 2026 update</time>
+    <time datetime="2026-12-05">December 5, 2026 update</time>
     <h2 id="releaseNotesTitle">What's new</h2>
-    <p id="releaseNotesSummary">Country and city clocks, with GMT offsets alongside.</p>
+    <p id="releaseNotesSummary">Settings stay within reach, even at bedtime brightness.</p>
     <ul>
-      <li>Choose a country, then a city or region from the full timezone list. Australia includes Sydney, Perth, Adelaide, Darwin, and more.</li>
-      <li>Each region shows its current GMT offset. Location clocks automatically follow local daylight-saving changes.</li>
-      <li>Fixed GMT offsets and their info icons are still available. Your saved fixed clocks stay unchanged.</li>
+      <li>The brightness slider now dims the clock and background, not your settings controls.</li>
+      <li>The bottom-left settings gear stays visible with a soft, steady contrast. No mouse movement is needed to reveal it.</li>
+      <li>Country and city clocks still show their GMT offsets and follow local daylight-saving changes. Fixed GMT clocks remain available.</li>
     </ul>
     <form class="release-actions" method="dialog">
       <button value="settings">Open settings</button>
@@ -2076,7 +2096,7 @@
   <script>
     const storageKey = "night-display-settings";
     const releaseNotesKey = "night-display-release-seen";
-    const currentRelease = "2026-11-29-country-timezones";
+    const currentRelease = "2026-12-05-bedtime-controls";
     const maxWorldClocks = 6;
     const defaultWorldClocks = [
       { label: "Sydney", zone: "Australia/Sydney" },
